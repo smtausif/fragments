@@ -11,5 +11,8 @@
     "url": "git+https://github.com/smtausif/fragments.git"
   },
   "author": "Tausif",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "prettier": "3.9.6"
+  }
 }
