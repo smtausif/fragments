@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { authenticate } = require('../auth');
+const { createSuccessResponse } = require('../response');
 
 // version and author from package.json
 const { version, author } = require('../../package.json');
@@ -24,14 +25,15 @@ router.get('/', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
 
   // Send a 200 'OK' response
-  res.status(200).json({
-    status: 'ok',
-    description: 'fragments service running',
-    author,
-    githubUrl: 'https://github.com/smtausif/fragments',
-    version,
-    timestamp: new Date().toISOString(),
-  });
+  res.status(200).json(
+    createSuccessResponse({
+      description: 'fragments service running',
+      author,
+      githubUrl: 'https://github.com/smtausif/fragments',
+      version,
+      timestamp: new Date().toISOString(),
+    })
+  );
 });
 
 module.exports = router;
