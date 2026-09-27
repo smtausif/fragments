@@ -8,7 +8,7 @@ const passport = require('passport');
 const BearerStrategy = require('passport-http-bearer').Strategy;
 const { CognitoJwtVerifier } = require('aws-jwt-verify');
 
-const logger = require('./logger');
+const logger = require('../logger');
 
 // Create a Cognito JWT Verifier, which will confirm that any JWT we
 // get from a user is valid and something we can trust. See:
@@ -55,5 +55,4 @@ module.exports.strategy = () =>
     }
   });
 
-module.exports.authenticate = () =>
-  passport.authenticate('bearer', { session: false });
+module.exports.authenticate = () => passport.authenticate('bearer', { session: false });
