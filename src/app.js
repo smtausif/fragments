@@ -24,7 +24,11 @@ app.use(pino);
 app.use(helmet());
 
 // Use CORS middleware so we can make requests across origins
-app.use(cors());
+app.use(
+  cors({
+    exposedHeaders: ['Location'],
+  })
+);
 
 // Set up our passport authentication middleware
 passport.use(authenticate.strategy());
