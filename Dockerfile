@@ -1,5 +1,13 @@
 # Dockerfile for the Fragments Node.js microservice
-FROM node:24.21.0
+FROM node:24.21.0-slim AS dependencies
+
+WORKDIR /app
+
+# Install reproducible production dependencies in a separate build stage
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+FROM node:24.21.0-slim AS runtime
 
 # Image metadata
 LABEL maintainer="SM Tausif <smtausif2000@gmail.com>"
@@ -13,11 +21,9 @@ ENV NPM_CONFIG_COLOR=false
 # Application working directory
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-
-# Install dependencies
-RUN npm install
+# Copy package files and production dependencies from the build stage
+COPY --from=dependencies /app/package.json /app/package-lock.json ./
+COPY --from=dependencies /app/node_modules ./node_modules
 
 # Copy application source code
 COPY ./src ./src
@@ -26,7 +32,7 @@ COPY ./src ./src
 COPY ./tests/.htpasswd ./tests/.htpasswd
 
 # Start the application
-CMD npm start
+CMD ["npm", "start"]
 
 # Document the application port
 EXPOSE 8080
