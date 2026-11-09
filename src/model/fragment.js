@@ -1,3 +1,4 @@
+
 const { randomUUID } = require('crypto');
 const contentType = require('content-type');
 
@@ -37,7 +38,11 @@ class Fragment {
 
     if (expand) {
       return fragments.map((fragment) => {
-        const data = typeof fragment === 'string' ? JSON.parse(fragment) : fragment;
+        const data =
+          typeof fragment === 'string'
+            ? JSON.parse(fragment)
+            : fragment;
+
         return new Fragment(data);
       });
     }
@@ -90,13 +95,21 @@ class Fragment {
   }
 
   get formats() {
+    if (this.mimeType === 'text/markdown') {
+      return ['text/markdown', 'text/html'];
+    }
+
     return [this.mimeType];
   }
 
   static isSupportedType(value) {
     try {
       const { type } = contentType.parse(value);
-      return type === 'text/plain';
+
+      return (
+        type.startsWith('text/') ||
+        type === 'application/json'
+      );
     } catch {
       return false;
     }

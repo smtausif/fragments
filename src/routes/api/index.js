@@ -1,4 +1,3 @@
-// src/routes/api/index.js
 
 const express = require('express');
 const contentType = require('content-type');
@@ -7,6 +6,8 @@ const { Fragment } = require('../../model/fragment');
 const router = express.Router();
 
 router.get('/fragments', require('./get'));
+
+router.get('/fragments/:id/metadata', require('./get-metadata'));
 
 router.get('/fragments/:id', require('./get-by-id'));
 
