@@ -54,7 +54,9 @@ class Fragment {
     const fragment = await readFragment(ownerId, id);
 
     if (!fragment) {
-      throw new Error(`fragment not found: ${id}`);
+      const err = new Error(`fragment not found: ${id}`);
+      err.code = 'FRAGMENT_NOT_FOUND';
+      throw err;
     }
 
     return new Fragment(fragment);

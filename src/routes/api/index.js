@@ -11,6 +11,8 @@ router.get('/fragments/:id/metadata', require('./get-metadata'));
 
 router.get('/fragments/:id', require('./get-by-id'));
 
+router.delete('/fragments/:id', require('./delete'));
+
 router.post(
   '/fragments',
   express.raw({
