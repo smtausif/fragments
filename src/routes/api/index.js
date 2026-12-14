@@ -13,21 +13,20 @@ router.get('/fragments/:id', require('./get-by-id'));
 
 router.delete('/fragments/:id', require('./delete'));
 
-router.post(
-  '/fragments',
-  express.raw({
-    inflate: true,
-    limit: '5mb',
-    type: (req) => {
-      try {
-        const { type } = contentType.parse(req);
-        return Fragment.isSupportedType(type);
-      } catch {
-        return false;
-      }
-    },
-  }),
-  require('./post')
-);
+const rawBody = express.raw({
+  inflate: true,
+  limit: '5mb',
+  type: (req) => {
+    try {
+      const { type } = contentType.parse(req);
+      return Fragment.isSupportedType(type);
+    } catch {
+      return false;
+    }
+  },
+});
+
+router.post('/fragments', rawBody, require('./post'));
+router.put('/fragments/:id', rawBody, require('./put'));
 
 module.exports = router;

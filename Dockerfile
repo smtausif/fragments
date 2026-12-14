@@ -5,7 +5,8 @@ WORKDIR /app
 
 # Install reproducible production dependencies in a separate build stage
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# sharp ships its native addon and libvips as platform-specific optional packages.
+RUN npm ci --omit=dev --include=optional
 
 FROM node:24.21.0-slim AS runtime
 
@@ -24,6 +25,9 @@ WORKDIR /app
 # Copy package files and production dependencies from the build stage
 COPY --from=dependencies /app/package.json /app/package-lock.json ./
 COPY --from=dependencies /app/node_modules ./node_modules
+
+# Fail the build if sharp or its native runtime libraries cannot be loaded.
+RUN node -e "require('sharp')"
 
 # Copy application source code
 COPY ./src ./src

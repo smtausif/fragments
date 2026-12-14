@@ -8,10 +8,14 @@ services:
     # Build the Docker Image using the Dockerfile
     # and current directory as the build context
     build: .
+    depends_on:
+      - dynamodb-local
+      - ministack
     # Environment variables to use
     environment:
       # Our API will be running on http://localhost:8080
       - API_URL=http://localhost:8080
+      - PORT=8080
       # Use Basic Auth (for running tests, CI)
       - HTPASSWD_FILE=tests/.htpasswd
       # Use the FRAGMENTS_LOG_LEVEL set in the host environment, or default to info
@@ -19,6 +23,7 @@ services:
       - AWS_REGION=us-east-1
       - AWS_ACCESS_KEY_ID=test
       - AWS_SECRET_ACCESS_KEY=test
+      - AWS_EC2_METADATA_DISABLED=true
       - AWS_S3_ENDPOINT_URL=http://ministack:4566
       - AWS_DYNAMODB_ENDPOINT_URL=http://dynamodb-local:8000
       - AWS_S3_BUCKET_NAME=${AWS_S3_BUCKET_NAME:-fragments}
@@ -27,16 +32,16 @@ services:
     ports:
       - '8080:8080'
 
-      # DynamoDB Local, see: https://hub.docker.com/r/amazon/dynamodb-local
+  # DynamoDB Local, see: https://hub.docker.com/r/amazon/dynamodb-local
   dynamodb-local:
     image: amazon/dynamodb-local
     ports:
       # Default port is 8000
       - '8000:8000'
     # Run the database in memory
-    command: ['-jar', 'DynamoDBLocal.jar', '-inMemory']
+    command: ['-jar', 'DynamoDBLocal.jar', '-inMemory', '-sharedDb']
 
-      # MiniStack for local AWS S3
+  # MiniStack for local AWS S3
   ministack:
     image: ministackorg/ministack
     ports:

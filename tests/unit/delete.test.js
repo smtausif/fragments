@@ -31,8 +31,8 @@ describe('DELETE /v1/fragments/:id', () => {
     const res = await request(app)
       .delete(`/v1/fragments/${fragment.id}`)
       .auth(username, password);
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({ status: 'ok' });
+    expect(res.statusCode).toBe(204);
+    expect(res.text).toBe('');
     await expect(Fragment.byId(fragment.ownerId, fragment.id)).rejects.toMatchObject({
       code: 'FRAGMENT_NOT_FOUND',
     });

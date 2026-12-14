@@ -5,18 +5,9 @@ const { Fragment } = require('../../src/model/fragment');
 const wait = async (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const validTypes = [
-  `text/plain`,
-  /*
-   Currently, only text/plain is supported. Others will be added later.
-
-  `text/markdown`,
-  `text/html`,
-  `application/json`,
-  `image/png`,
-  `image/jpeg`,
-  `image/webp`,
-  `image/gif`,
-  */
+  'text/plain', 'text/markdown', 'text/html', 'text/csv',
+  'application/json', 'application/yaml',
+  'image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif',
 ];
 
 describe('Fragment class', () => {

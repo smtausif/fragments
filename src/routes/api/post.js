@@ -14,13 +14,14 @@ module.exports = async (req, res) => {
       );
     }
 
+    const data = req.body || Buffer.alloc(0);
     const fragment = new Fragment({
       ownerId: req.user,
       type,
-      size: req.body.length,
+      size: data.length,
     });
 
-    await fragment.setData(req.body);
+    await fragment.setData(data);
 
     const apiUrl =
       process.env.API_URL || `${req.protocol}://${req.get('host')}`;

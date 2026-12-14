@@ -13,13 +13,10 @@ module.exports = async (req, res) => {
       })
     );
   } catch (err) {
-    logger.warn(
-      { err, id: req.params.id },
-      'Fragment metadata not found'
-    );
-
-    return res.status(404).json(
-      createErrorResponse(404, 'Fragment not found')
-    );
+    if (err.code === 'FRAGMENT_NOT_FOUND') {
+      return res.status(404).json(createErrorResponse(404, 'Fragment not found'));
+    }
+    logger.error({ err, id: req.params.id }, 'Error retrieving fragment metadata');
+    return res.status(500).json(createErrorResponse(500, 'Unable to retrieve fragment metadata'));
   }
 };

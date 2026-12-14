@@ -1,6 +1,7 @@
 
 const { randomUUID } = require('crypto');
 const contentType = require('content-type');
+const { formats } = require('./conversions');
 
 const {
   readFragment,
@@ -97,21 +98,14 @@ class Fragment {
   }
 
   get formats() {
-    if (this.mimeType === 'text/markdown') {
-      return ['text/markdown', 'text/html'];
-    }
-
-    return [this.mimeType];
+    return [...formats[this.mimeType]];
   }
 
   static isSupportedType(value) {
     try {
       const { type } = contentType.parse(value);
 
-      return (
-        type.startsWith('text/') ||
-        type === 'application/json'
-      );
+      return Object.hasOwn(formats, type);
     } catch {
       return false;
     }

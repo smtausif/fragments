@@ -21,7 +21,7 @@ DELETE {{url}}
 [BasicAuth]
 test-user1@fragments-testing.com:test-password1
 
-HTTP/1.1 200
+HTTP/1.1 204
 
 GET {{url}}
 [BasicAuth]

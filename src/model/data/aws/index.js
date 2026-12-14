@@ -1,4 +1,5 @@
-const MemoryDB = require('../memory/memory-db');
+const { PutCommand, GetCommand, QueryCommand, DeleteCommand } = require('@aws-sdk/lib-dynamodb');
+const ddbDocClient = require('./ddbDocClient');
 const s3Client = require('./s3Client');
 const logger = require('../../../logger');
 
@@ -8,21 +9,22 @@ const {
   DeleteObjectCommand,
 } = require('@aws-sdk/client-s3');
 
-// Temporary metadata storage until DynamoDB is implemented
-const metadata = new MemoryDB();
-
 // Write fragment metadata
 function writeFragment(fragment) {
-  const serialized = JSON.stringify(fragment);
-  return metadata.put(fragment.ownerId, fragment.id, serialized);
+  return ddbDocClient.send(new PutCommand({
+    TableName: process.env.AWS_DYNAMODB_TABLE_NAME,
+    Item: { ...fragment },
+  }));
 }
 
 // Read fragment metadata
 async function readFragment(ownerId, id) {
-  const serialized = await metadata.get(ownerId, id);
-  return typeof serialized === 'string'
-    ? JSON.parse(serialized)
-    : serialized;
+  const { Item } = await ddbDocClient.send(new GetCommand({
+    TableName: process.env.AWS_DYNAMODB_TABLE_NAME,
+    Key: { ownerId, id },
+    ConsistentRead: true,
+  }));
+  return Item;
 }
 
 // Write fragment data to S3
@@ -75,16 +77,24 @@ async function readFragmentData(ownerId, id) {
 
 // List fragments
 async function listFragments(ownerId, expand = false) {
-  const fragments = await metadata.query(ownerId);
+  const fragments = [];
+  let ExclusiveStartKey;
+  do {
+    const result = await ddbDocClient.send(new QueryCommand({
+      TableName: process.env.AWS_DYNAMODB_TABLE_NAME,
+      KeyConditionExpression: 'ownerId = :ownerId',
+      ExpressionAttributeValues: { ':ownerId': ownerId },
+      ConsistentRead: true,
+      ...(ExclusiveStartKey && { ExclusiveStartKey }),
+    }));
+    fragments.push(...(result.Items || []));
+    ExclusiveStartKey = result.LastEvaluatedKey;
+  } while (ExclusiveStartKey);
 
-  if (expand || !fragments) {
-    return fragments;
-  }
-
-  return fragments.map((fragment) => JSON.parse(fragment).id);
+  return expand ? fragments : fragments.map((fragment) => fragment.id);
 }
 
-// Delete fragment data from S3 and metadata from memory
+// Delete fragment data from S3 before deleting its DynamoDB metadata
 async function deleteFragment(ownerId, id) {
   const params = {
     Bucket: process.env.AWS_S3_BUCKET_NAME,
@@ -95,10 +105,13 @@ async function deleteFragment(ownerId, id) {
 
   try {
     await s3Client.send(command);
-    await metadata.del(ownerId, id);
+    await ddbDocClient.send(new DeleteCommand({
+      TableName: process.env.AWS_DYNAMODB_TABLE_NAME,
+      Key: { ownerId, id },
+    }));
   } catch (err) {
     const { Bucket, Key } = params;
-    logger.error({ err, Bucket, Key }, 'Error deleting fragment from S3');
+    logger.error({ err, Bucket, Key }, 'Error deleting fragment from AWS storage');
     throw new Error('unable to delete fragment', { cause: err });
   }
 }

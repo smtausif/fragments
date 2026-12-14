@@ -39,11 +39,23 @@ if ! aws --endpoint-url="$s3_endpoint" s3api head-bucket --bucket "$bucket_name"
     aws --endpoint-url="$s3_endpoint" s3api create-bucket --bucket "$bucket_name"
 fi
 
-echo "Creating DynamoDB-Local DynamoDB table: fragments"
-if ! aws --endpoint-url="$dynamodb_endpoint" dynamodb describe-table --table-name fragments > /dev/null 2>&1; then
+echo 'Waiting for DynamoDB Local...'
+attempts=0
+until aws --endpoint-url="$dynamodb_endpoint" --cli-connect-timeout 2 --cli-read-timeout 2 dynamodb list-tables > /dev/null 2>&1; do
+    attempts=$((attempts + 1))
+    if [ "$attempts" -ge 30 ]; then
+        echo 'DynamoDB Local did not become ready' >&2
+        exit 1
+    fi
+    sleep 5
+done
+
+table_name=${AWS_DYNAMODB_TABLE_NAME:-fragments}
+echo "Creating DynamoDB-Local DynamoDB table: $table_name"
+if ! aws --endpoint-url="$dynamodb_endpoint" dynamodb describe-table --table-name "$table_name" > /dev/null 2>&1; then
 aws --endpoint-url="$dynamodb_endpoint" \
 dynamodb create-table \
-    --table-name fragments \
+    --table-name "$table_name" \
     --attribute-definitions \
         AttributeName=ownerId,AttributeType=S \
         AttributeName=id,AttributeType=S \
@@ -54,4 +66,4 @@ dynamodb create-table \
         ReadCapacityUnits=10,WriteCapacityUnits=5
 fi
 
-aws --endpoint-url="$dynamodb_endpoint" dynamodb wait table-exists --table-name fragments
+aws --endpoint-url="$dynamodb_endpoint" dynamodb wait table-exists --table-name "$table_name"

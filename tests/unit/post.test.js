@@ -96,10 +96,24 @@ describe('POST /v1/fragments', () => {
     const res = await request(app)
       .post('/v1/fragments')
       .auth(username, password)
-      .set('Content-Type', 'image/png')
+      .set('Content-Type', 'application/octet-stream')
       .send(Buffer.from([137, 80, 78, 71]));
 
     expect(res.statusCode).toBe(415);
     expect(res.body.status).toBe('error');
+  });
+
+  test.each([
+    'text/csv', 'application/yaml', 'image/png', 'image/jpeg',
+    'image/webp', 'image/avif', 'image/gif',
+  ])('accepts %s and preserves its raw bytes', async (type) => {
+    const bytes = Buffer.from([0, 1, 127, 128, 255]);
+    const res = await request(app).post('/v1/fragments').auth(username, password)
+      .set('Content-Type', type).send(bytes);
+    expect(res.statusCode).toBe(201);
+    expect(res.body.fragment.type).toBe(type);
+    expect(res.body.fragment.size).toBe(bytes.length);
+    const { Fragment } = require('../../src/model/fragment');
+    expect(await new Fragment(res.body.fragment).getData()).toEqual(bytes);
   });
 });

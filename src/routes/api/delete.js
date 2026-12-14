@@ -1,12 +1,12 @@
 const { Fragment } = require('../../model/fragment');
-const { createSuccessResponse, createErrorResponse } = require('../../response');
+const { createErrorResponse } = require('../../response');
 const logger = require('../../logger');
 
 module.exports = async (req, res) => {
   try {
     await Fragment.byId(req.user, req.params.id);
     await Fragment.delete(req.user, req.params.id);
-    return res.status(200).json(createSuccessResponse());
+    return res.status(204).end();
   } catch (err) {
     if (err.code === 'FRAGMENT_NOT_FOUND') {
       return res.status(404).json(createErrorResponse(404, 'Fragment not found'));

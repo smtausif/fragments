@@ -1,63 +1,35 @@
-
 const { Fragment } = require('../../model/fragment');
+const { convert, extensions } = require('../../model/conversions');
 const { createErrorResponse } = require('../../response');
 const logger = require('../../logger');
-const MarkdownIt = require('markdown-it');
-
-const md = new MarkdownIt();
+const negotiate = require('./negotiate');
 
 module.exports = async (req, res) => {
+  res.vary('Accept');
   try {
-    const requestedId = req.params.id;
-    const wantsHtmlExtension = requestedId.endsWith('.html');
-
-    const fragmentId = wantsHtmlExtension
-      ? requestedId.slice(0, -5)
-      : requestedId;
-
-    const fragment = await Fragment.byId(req.user, fragmentId);
-    const data = await fragment.getData();
-
-    const accept = req.get('Accept') || '*/*';
-
-    if (wantsHtmlExtension) {
-      if (fragment.mimeType !== 'text/markdown') {
-        return res.status(415).json(
-          createErrorResponse(415, 'Unsupported Media Type')
-        );
-      }
-
-      const html = md.render(data.toString());
-      res.set('Content-Type', 'text/html');
-      return res.status(200).send(html);
+    const match = /^(.*)\.([^.]+)$/.exec(req.params.id);
+    const fragment = await Fragment.byId(req.user, match ? match[1] : req.params.id);
+    const extensionType = match && extensions[match[2].toLowerCase()];
+    if (match && (!extensionType || !fragment.formats.includes(extensionType))) {
+      return res.status(415).json(createErrorResponse(415, 'Unsupported conversion'));
     }
 
-    if (
-      fragment.mimeType === 'text/markdown' &&
-      accept.includes('text/html')
-    ) {
-      const html = md.render(data.toString());
-      res.set('Content-Type', 'text/html');
-      return res.status(200).send(html);
+    const target = negotiate(req.get('Accept'), extensionType ? [extensionType] : fragment.formats, fragment.mimeType);
+    if (!target) {
+      return res.status(406).json(createErrorResponse(406, 'Not Acceptable'));
     }
-
-    if (
-      accept !== '*/*' &&
-      !accept.includes(fragment.mimeType) &&
-      !accept.includes('text/*')
-    ) {
-      return res.status(406).json(
-        createErrorResponse(406, 'Not Acceptable')
-      );
-    }
-
-    res.set('Content-Type', fragment.type);
+    const data = await convert(await fragment.getData(), fragment.type, target);
+    let type = target === fragment.mimeType ? fragment.type : target;
+    if (type.startsWith('text/') && !/;\s*charset=/i.test(type)) type += '; charset=utf-8';
+    if (target !== fragment.mimeType && target.startsWith('application/')) type += '; charset=utf-8';
+    res.set('Content-Type', type);
+    res.set('Content-Length', String(data.length));
     return res.status(200).send(data);
   } catch (err) {
-    logger.warn({ err, id: req.params.id }, 'Fragment not found');
-
-    return res.status(404).json(
-      createErrorResponse(404, 'Fragment not found')
-    );
+    if (err.code === 'FRAGMENT_NOT_FOUND') {
+      return res.status(404).json(createErrorResponse(404, 'Fragment not found'));
+    }
+    logger.error({ err, id: req.params.id }, 'Error retrieving fragment');
+    return res.status(500).json(createErrorResponse(500, 'Unable to retrieve fragment'));
   }
 };
