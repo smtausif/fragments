@@ -1,0 +1,47 @@
+{
+  "family": "fragments",
+  "taskRoleArn": "arn:aws:iam::542784561588:role/LabRole",
+  "executionRoleArn": "arn:aws:iam::542784561588:role/LabRole",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "containerDefinitions": [
+    {
+      "name": "fragments",
+      "image": "542784561588.dkr.ecr.us-east-2.amazonaws.com/fragments:latest",
+      "essential": true,
+      "linuxParameters": { "initProcessEnabled": true },
+      "portMappings": [
+        { "containerPort": 8080, "hostPort": 8080, "protocol": "tcp" }
+      ],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "8080" },
+        { "name": "FRAGMENTS_LOG_LEVEL", "value": "info" },
+        { "name": "API_URL", "value": "http://fragments-alb-397996514.us-east-2.elb.amazonaws.com" },
+        { "name": "AWS_REGION", "value": "us-east-2" },
+        { "name": "AWS_COGNITO_POOL_ID", "value": "us-east-2_z66se9HQM" },
+        { "name": "AWS_COGNITO_CLIENT_ID", "value": "4jg9s8hglddd4dt0rdlj9ur2jf" },
+        { "name": "AWS_S3_BUCKET_NAME", "value": "smtausif-fragments" },
+        { "name": "AWS_DYNAMODB_TABLE_NAME", "value": "fragments" }
+      ],
+      "environmentFiles": [],
+      "secrets": [],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/fragments",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "ecs",
+          "mode": "non-blocking",
+          "max-buffer-size": "10m"
+        }
+      }
+    }
+  ]
+}

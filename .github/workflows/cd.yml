@@ -7,9 +7,18 @@ on:
       - 'v**'
 
 jobs:
+  checks:
+    name: Release checks
+    uses: ./.github/workflows/ci.yml
+
   aws:
-    name: AWS
-    runs-on: ubuntu-latest
+    name: Publish and deploy to ECS
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: fragments-ecs-production
+      cancel-in-progress: false
 
     steps:
       - name: Check out code
@@ -23,6 +32,7 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: us-east-2
 
       - name: Login to Amazon ECR
@@ -38,6 +48,20 @@ jobs:
         with:
           context: .
           push: true
+          platforms: linux/amd64
+          # Keep a single-platform manifest compatible with the deployment
+          # script's Docker manifest inspection.
+          provenance: false
           tags: |
             ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO }}:${{ env.VERSION_TAG }}
             ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO }}:latest
+
+      - name: Verify deployment tools
+        run: |
+          jq --version
+          docker --version
+
+      - name: Deploy to ECS Fargate
+        env:
+          IMAGE_TAG: ${{ github.ref_name }}
+        run: bash scripts/deploy-ecs.sh "$IMAGE_TAG"

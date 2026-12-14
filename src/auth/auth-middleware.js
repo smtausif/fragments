@@ -19,7 +19,7 @@ module.exports = (strategyName) => {
     function callback(err, email) {
       // Something failed, let the the error handling middleware deal with it
       if (err) {
-        logger.warn({ err }, 'error authenticating user');
+        logger.warn('Error authenticating user');
         return next(createErrorResponse(500, 'Unable to authenticate user'));
       }
 
@@ -30,7 +30,7 @@ module.exports = (strategyName) => {
 
       // Authorized. Hash the user's email, attach to the request, and continue
       req.user = hash(email);
-      logger.debug({ email, hash: req.user }, 'Authenticated user');
+      logger.debug({ userId: req.user }, 'Authenticated user');
 
       // Call the next function in the middleware chain (e.g. your route handler)
       next();

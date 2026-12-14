@@ -1,6 +1,7 @@
 const passport = require('passport');
 
 const authorize = require('../../src/auth/auth-middleware');
+const logger = require('../../src/logger');
 
 describe('auth middleware', () => {
   afterEach(() => {
@@ -73,5 +74,35 @@ describe('auth middleware', () => {
     expect(req.user).toBeDefined();
     expect(typeof req.user).toBe('string');
     expect(next).toHaveBeenCalledWith();
+  });
+
+  test('does not log authentication exceptions containing credentials', () => {
+    const secret = 'synthetic-auth-credential-never-log';
+    const error = Object.assign(new Error(`Authorization: Bearer ${secret}`), {
+      credentials: { password: secret },
+    });
+    const warning = jest.spyOn(logger, 'warn').mockImplementation(() => {});
+    jest.spyOn(passport, 'authenticate').mockImplementation(
+      (strategy, options, callback) => () => callback(error)
+    );
+    const next = jest.fn();
+    authorize('bearer')({}, {}, next);
+    expect(next).toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledWith('Error authenticating user');
+    expect(JSON.stringify(warning.mock.calls)).not.toContain(secret);
+  });
+
+  test('logs only the hashed identity after successful authentication', () => {
+    const email = 'synthetic-user@example.test';
+    const debug = jest.spyOn(logger, 'debug').mockImplementation(() => {});
+    jest.spyOn(passport, 'authenticate').mockImplementation(
+      (strategy, options, callback) => () => callback(null, email)
+    );
+    const req = {};
+    const next = jest.fn();
+    authorize('bearer')(req, {}, next);
+    expect(next).toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledWith({ userId: req.user }, 'Authenticated user');
+    expect(JSON.stringify(debug.mock.calls)).not.toContain(email);
   });
 });

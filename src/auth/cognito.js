@@ -19,8 +19,9 @@ jwtVerifier
   .then(() => {
     logger.info('Cognito JWKS successfully cached');
   })
-  .catch((err) => {
-    logger.error({ err }, 'Unable to cache Cognito JWKS');
+  .catch(() => {
+    // Auth errors can contain request headers, credentials, or token contents.
+    logger.error('Unable to cache Cognito JWKS');
   });
 
 module.exports.strategy = () =>
@@ -28,11 +29,11 @@ module.exports.strategy = () =>
     try {
       const user = await jwtVerifier.verify(token);
 
-      logger.debug({ user }, 'verified user token');
+      logger.debug('Cognito token verified');
 
       done(null, user.email);
-    } catch (err) {
-      logger.error({ err, token }, 'could not verify token');
+    } catch {
+      logger.warn('Cognito token verification failed');
 
       done(null, false);
     }
